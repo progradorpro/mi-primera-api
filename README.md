@@ -428,7 +428,7 @@ Luego, en futuras peticiones, el cliente envía ese token para demostrar que est
 
 ---
 
-## 16. ¿Qué hace bcrypt?
+## 15. ¿Qué hace bcrypt?
 
 bcrypt es una librería para encriptar contraseñas.
 
@@ -443,11 +443,11 @@ En este proyecto:
 
 ---
 
-## 17. Flujo completo del programa
+## 16. Flujo completo del programa
 
 Este es el recorrido completo de una petición en esta API.
 
-### 17.1 Cuando inicia el servidor
+### 16.1 Cuando inicia el servidor
 
 1. Se ejecuta index.js.
 2. Se carga dotenv.
@@ -456,7 +456,7 @@ Este es el recorrido completo de una petición en esta API.
 5. Se registran las rutas.
 6. El servidor queda esperando peticiones.
 
-### 17.2 Cuando llega una petición
+### 16.2 Cuando llega una petición
 
 1. El cliente envía una petición HTTP.
 2. Express recibe la solicitud.
@@ -470,7 +470,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 18. Ejemplo de flujo con registro
+## 17. Ejemplo de flujo con registro
 
 1. El cliente envía una petición POST a /api/users/ con name, email y password.
 2. La ruta llama a createUser.
@@ -482,7 +482,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 19. Ejemplo de flujo con login
+## 18. Ejemplo de flujo con login
 
 1. El cliente envía email y password a /api/users/login.
 2. El controlador busca al usuario en MongoDB.
@@ -493,7 +493,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 20. Posibles errores comunes
+## 19. Posibles errores comunes
 
 - Error de conexión a MongoDB: revisa MONGO_URI.
 - Error de token inválido: revisa el header Authorization.
@@ -503,7 +503,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 21. Buenas prácticas
+## 20. Buenas prácticas
 
 - Mantén tus secretos en .env.
 - Nunca guardes contraseñas en texto plano.
@@ -514,7 +514,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 22. Conclusión
+## 21. Conclusión
 
 Este proyecto es una excelente base para aprender cómo crear una API moderna con Node.js y Express.
 
