@@ -366,13 +366,13 @@ El repositorio incluye `render.yaml`, que describe el servicio.
 7. Cuando el estado sea **Live**, la URL será algo como:
 
 ```text
-https://primera-api.onrender.com
+https://primera-api-q77n.onrender.com
 ```
 
 ### 12.2 Verificar el despliegue
 
 ```http
-GET https://primera-api.onrender.com/health
+GET https://primera-api-q77n.onrender.com/health
 ```
 
 Si responde `{ "estado": "ok" }`, la API está viva y conectada a Atlas.
@@ -393,7 +393,7 @@ La colección está lista para importar: `postman/primeraApi.postman_collection.
 2. En la colección, abre la pestaña **Variables**.
 3. Cambia `baseUrl` por:
    - `http://localhost:3000` si corrés la API en tu PC; o
-   - `https://primera-api.onrender.com` si usás Render.
+   - `https://primera-api-q77n.onrender.com` (producción actual).
 
 ### 13.2 Orden de ejecución
 
