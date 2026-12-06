@@ -1,0 +1,132 @@
+{
+  "info": {
+    "name": "primeraApi - Atlas",
+    "description": "Colección para probar la API de usuarios (Express + MongoDB Atlas).\n\nFlujo sugerido:\n1. Ejecutar 'Registrar usuario'.\n2. Ejecutar 'Login': el token JWT se guarda automáticamente en la variable {{token}} y el id en {{userId}}.\n3. Probar 'Listar usuarios', 'Actualizar usuario' y 'Eliminar usuario' (usan el token y el id capturados).\n\nAntes de usar: ajustar la variable {{baseUrl}} a la URL de Render o a http://localhost:3000.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "userId", "value": "", "type": "string" },
+    { "key": "email", "value": "postman.demo@example.com", "type": "string" },
+    { "key": "password", "value": "ClaveSegura123", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Salud",
+      "item": [
+        {
+          "name": "Raiz",
+          "request": { "method": "GET", "url": "{{baseUrl}}/" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "pm.test('Responde 200', () => pm.response.to.have.status(200));", "pm.test('Mensaje esperado', () => pm.expect(pm.response.json().mensaje).to.eql('API funcionando correctamente'));" ] }
+            }
+          ]
+        },
+        {
+          "name": "Health",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "pm.test('API y base conectadas', () => pm.response.to.have.status(200));", "pm.test('Estado ok', () => pm.expect(pm.response.json().estado).to.eql('ok'));" ] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Usuarios",
+      "item": [
+        {
+          "name": "Registrar usuario",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Usuario Demo\",\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/api/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "pm.test('Creado 201', () => pm.response.to.have.status(201));", "pm.test('Mensaje de registro', () => pm.expect(pm.response.json().message).to.include('registrado'));" ] }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}" },
+            "url": "{{baseUrl}}/api/users/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "pm.test('Login exitoso', () => pm.response.to.have.status(200));", "const token = pm.response.json().token;", "pm.test('Devuelve token', () => pm.expect(token).to.be.a('string').and.not.empty);", "pm.collectionVariables.set('token', token);" ] }
+            }
+          ]
+        },
+        {
+          "name": "Listar usuarios",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "url": "{{baseUrl}}/api/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "pm.test('Lista 200', () => pm.response.to.have.status(200));", "const lista = pm.response.json();", "pm.test('Es un arreglo', () => pm.expect(lista).to.be.an('array'));", "const encontrado = lista.find((u) => u.email === pm.collectionVariables.get('email'));", "if (encontrado) { pm.collectionVariables.set('userId', encontrado._id); }" ] }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar usuario",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Usuario Demo Actualizado\",\n  \"email\": \"{{email}}\"\n}" },
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "pm.test('Actualizado 200', () => pm.response.to.have.status(200));" ] }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar usuario",
+          "request": {
+            "method": "DELETE",
+            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "url": "{{baseUrl}}/api/users/{{userId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "pm.test('Eliminado 200', () => pm.response.to.have.status(200));" ] }
+            }
+          ]
+        },
+        {
+          "name": "Listar sin token (debe fallar)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/users" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": [ "pm.test('Rechazado 401', () => pm.response.to.have.status(401));" ] }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

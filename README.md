@@ -291,9 +291,122 @@ Ejemplo de cuerpo:
 
 Elimina un usuario por su id.
 
+### 10.7 GET /health
+
+Ruta de salud usada por Render y por monitoreos externos. Responde 200 solo si el proceso está vivo y hay conexión con MongoDB.
+
+```json
+{
+  "estado": "ok",
+  "baseDatos": "primeraApi",
+  "uptimeSegundos": 32
+}
+```
+
 ---
 
-## 11. ¿Qué hace JWT?
+## 11. Conexión con MongoDB Atlas
+
+Este proyecto está preparado para usar un clúster en la nube de MongoDB Atlas en lugar de un MongoDB local.
+
+### 11.1 Obtener la cadena de conexión
+
+1. Entra a https://cloud.mongodb.com y abre tu clúster.
+2. Pulsa **Connect** → **Drivers**.
+3. Copia la cadena. Tendrá una de estas dos formas:
+
+```text
+# Forma SRV (corta, recomendada en la nube)
+mongodb+srv://USUARIO:PASSWORD@cluster0.xxxxx.mongodb.net/primeraApi?retryWrites=true&w=majority
+
+# Forma estándar (tres hosts explícitos)
+mongodb://USUARIO:PASSWORD@host-00:27017,host-01:27017,host-02:27017/primeraApi?retryWrites=true&w=majority&tls=true&authSource=admin
+```
+
+### 11.2 Permitir el acceso de red
+
+En Atlas, ve a **Network Access** y agrega `0.0.0.0/0` para permitir conexiones desde Render (o la IP fija del servicio si la tenés).
+
+### 11.3 Variables que entiende la aplicación
+
+| Variable | Obligatoria | Para qué sirve |
+| --- | --- | --- |
+| `MONGO_URI` | Sí | Cadena de conexión principal a Atlas. |
+| `MONGO_URI_FALLBACK` | No | Cadena alternativa que se prueba si la principal falla. |
+| `MONGO_DB_NAME` | No | Nombre de la base (por defecto `primeraApi`). |
+| `MONGO_RETRIES` | No | Intentos de conexión por URI (por defecto 5). |
+| `MONGO_RETRY_DELAY_MS` | No | Espera entre intentos en ms (por defecto 5000). |
+| `JWT_SECRET` | Sí | Secreto para firmar los tokens. |
+| `PORT` | No | Puerto; Render lo inyecta automáticamente. |
+
+> La aplicación fija explícitamente el nombre de la base (`MONGO_DB_NAME` / `dbName`), así que nunca cae en la base `test` por accidente.
+
+---
+
+## 12. Despliegue en Render (gratis)
+
+El repositorio incluye `render.yaml`, que describe el servicio.
+
+### 12.1 Pasos
+
+1. Entra a https://render.com y registrate con tu cuenta de GitHub.
+2. Pulsa **New +** → **Web Service**.
+3. Elige el repositorio `progradorpro/mi-primera-api`.
+4. Render detecta `render.yaml`; si lo pide, completá:
+   - **Build Command**: `npm install`
+   - **Start Command**: `npm start`
+   - **Health Check Path**: `/health`
+5. En **Environment Variables** carga:
+   - `MONGO_URI` → tu cadena de Atlas (la SRV sirve).
+   - `JWT_SECRET` → una cadena larga y aleatoria. Podés generar una con:
+     ```bash
+     node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+     ```
+6. Pulsa **Deploy**. El primer build tarda unos minutos.
+7. Cuando el estado sea **Live**, la URL será algo como:
+
+```text
+https://primera-api.onrender.com
+```
+
+### 12.2 Verificar el despliegue
+
+```http
+GET https://primera-api.onrender.com/health
+```
+
+Si responde `{ "estado": "ok" }`, la API está viva y conectada a Atlas.
+
+> En el plan gratuito de Render el servicio se suspende tras un rato sin tráfico. La primera petición después de eso tarda unos 30-60 segundos en responder.
+
+> Si el build falla, abrí **Logs**. El error más común es una `MONGO_URI` mal copiada (contraseña sin URL-encoding o base inexistente).
+
+---
+
+## 13. Probar la API con Postman
+
+La colección está lista para importar: `postman/primeraApi.postman_collection.json`.
+
+### 13.1 Importar
+
+1. Abre Postman → **Import** → selecciona el archivo `postman/primeraApi.postman_collection.json`.
+2. En la colección, abre la pestaña **Variables**.
+3. Cambia `baseUrl` por:
+   - `http://localhost:3000` si corrés la API en tu PC; o
+   - `https://primera-api.onrender.com` si usás Render.
+
+### 13.2 Orden de ejecución
+
+1. **Registrar usuario** → crea el usuario con `{{email}}` y `{{password}}`.
+2. **Login** → guarda el token automáticamente en `{{token}}`.
+3. **Listar usuarios** → usa el token y captura el `_id` en `{{userId}}`.
+4. **Actualizar usuario** y **Eliminar usuario** → usan `{{token}}` y `{{userId}}`.
+
+Cada request trae tests que verifican el código HTTP esperado, así que la pestaña **Test Results** indica si todo salió bien.
+
+---
+
+## 14. ¿Qué hace JWT?
 
 JWT significa JSON Web Token.
 
@@ -315,7 +428,7 @@ Luego, en futuras peticiones, el cliente envía ese token para demostrar que est
 
 ---
 
-## 12. ¿Qué hace bcrypt?
+## 16. ¿Qué hace bcrypt?
 
 bcrypt es una librería para encriptar contraseñas.
 
@@ -330,11 +443,11 @@ En este proyecto:
 
 ---
 
-## 13. Flujo completo del programa
+## 17. Flujo completo del programa
 
 Este es el recorrido completo de una petición en esta API.
 
-### 13.1 Cuando inicia el servidor
+### 17.1 Cuando inicia el servidor
 
 1. Se ejecuta index.js.
 2. Se carga dotenv.
@@ -343,7 +456,7 @@ Este es el recorrido completo de una petición en esta API.
 5. Se registran las rutas.
 6. El servidor queda esperando peticiones.
 
-### 13.2 Cuando llega una petición
+### 17.2 Cuando llega una petición
 
 1. El cliente envía una petición HTTP.
 2. Express recibe la solicitud.
@@ -357,7 +470,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 14. Ejemplo de flujo con registro
+## 18. Ejemplo de flujo con registro
 
 1. El cliente envía una petición POST a /api/users/ con name, email y password.
 2. La ruta llama a createUser.
@@ -369,7 +482,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 15. Ejemplo de flujo con login
+## 19. Ejemplo de flujo con login
 
 1. El cliente envía email y password a /api/users/login.
 2. El controlador busca al usuario en MongoDB.
@@ -380,7 +493,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 16. Posibles errores comunes
+## 20. Posibles errores comunes
 
 - Error de conexión a MongoDB: revisa MONGO_URI.
 - Error de token inválido: revisa el header Authorization.
@@ -390,7 +503,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 17. Buenas prácticas
+## 21. Buenas prácticas
 
 - Mantén tus secretos en .env.
 - Nunca guardes contraseñas en texto plano.
@@ -401,7 +514,7 @@ Este es el recorrido completo de una petición en esta API.
 
 ---
 
-## 18. Conclusión
+## 22. Conclusión
 
 Este proyecto es una excelente base para aprender cómo crear una API moderna con Node.js y Express.
 
