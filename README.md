@@ -1,0 +1,417 @@
+# primeraApi
+
+Este proyecto es una API básica creada con Node.js, Express, MongoDB, Mongoose, JWT y bcrypt.
+
+Su objetivo es enseñar, de forma muy sencilla, cómo funciona una aplicación backend que permite registrar usuarios, iniciar sesión, consultar usuarios y proteger algunas rutas con autenticación.
+
+Este README ha sido escrito como una guía de estudio para principiantes. Si lo lees con atención, podrás entender todo el flujo del proyecto desde que llega una petición HTTP hasta que se devuelve una respuesta.
+
+---
+
+## 1. ¿Qué es este proyecto?
+
+Esta API funciona como un servidor web que recibe peticiones desde un cliente, por ejemplo desde Insomnia, Postman o un frontend.
+
+Las peticiones pueden ser de varios tipos:
+
+- GET: para consultar información.
+- POST: para crear recursos.
+- PUT: para actualizar recursos.
+- DELETE: para borrar recursos.
+
+En este proyecto, el recurso principal es el usuario.
+
+---
+
+## 2. Tecnologías utilizadas
+
+Este proyecto usa las siguientes tecnologías:
+
+- Node.js: entorno de ejecución para JavaScript en el servidor.
+- Express: framework para crear servidores web y definir rutas.
+- MongoDB: base de datos NoSQL donde se almacenan los usuarios.
+- Mongoose: librería para trabajar con MongoDB de forma más sencilla en Node.js.
+- JWT: JSON Web Token, usado para autenticación.
+- bcryptjs: librería para encriptar contraseñas.
+- dotenv: permite leer variables de entorno desde un archivo .env.
+- cors: permite aceptar peticiones desde otros orígenes.
+
+---
+
+## 3. Arquitectura del proyecto
+
+El proyecto está organizado por carpetas para separar responsabilidades.
+
+- config/: contiene la configuración del proyecto, como la conexión a MongoDB.
+- controllers/: contiene la lógica de cada operación, por ejemplo registrar o iniciar sesión.
+- middlewares/: contiene funciones intermedias que verifican permisos o datos antes de continuar.
+- models/: define la estructura de los datos que se guardan en MongoDB.
+- routes/: define las rutas disponibles de la API.
+
+La idea de esta estructura es sencilla: cada carpeta tiene una tarea específica.
+
+---
+
+## 4. Explicación de cada carpeta y archivo
+
+### 4.1 index.js
+
+Este es el punto de entrada de la aplicación.
+
+Aquí ocurre lo siguiente:
+
+1. Se importan las librerías necesarias.
+2. Se carga la configuración del entorno.
+3. Se crea el servidor Express.
+4. Se conecta a MongoDB.
+5. Se registran las rutas de usuarios.
+6. Se inicia el servidor y queda escuchando peticiones.
+
+### 4.2 config/db.js
+
+Este archivo se encarga de conectar la aplicación con MongoDB.
+
+Usa Mongoose para abrir la conexión con la base de datos utilizando una cadena de conexión guardada en una variable de entorno.
+
+### 4.3 controllers/user.controller.js
+
+Aquí está la lógica de negocio del proyecto.
+
+Cada función controla una acción específica:
+
+- getUsers: obtener todos los usuarios.
+- createUser: registrar un usuario nuevo.
+- updateUser: actualizar un usuario.
+- deleteUser: eliminar un usuario.
+- loginUser: iniciar sesión y generar un token JWT.
+
+### 4.4 middlewares/auth.middlewares.js
+
+Este archivo contiene un middleware de autenticación.
+
+Su objetivo es revisar si la petición trae un token JWT válido antes de permitir el acceso a ciertas rutas.
+
+### 4.5 models/user.model.js
+
+Define cómo debe verse un usuario dentro de MongoDB.
+
+Aquí se indican campos como:
+
+- name
+- email
+- password
+
+Además, se establecen reglas como que el email sea obligatorio y único.
+
+### 4.6 routes/user.routes.js
+
+Aquí se definen las rutas públicas y protegidas de la API.
+
+Por ejemplo:
+
+- POST /api/users/ para registrar un usuario.
+- POST /api/users/login para iniciar sesión.
+- GET /api/users/ para consultar usuarios.
+- PUT /api/users/:id para actualizar.
+- DELETE /api/users/:id para eliminar.
+
+---
+
+## 5. Instalación
+
+1. Abre la terminal en la carpeta del proyecto.
+2. Ejecuta este comando:
+
+```bash
+npm install
+```
+
+Este comando instala todas las dependencias necesarias.
+
+---
+
+## 6. Dependencias
+
+Estas dependencias están definidas en package.json:
+
+- express: crea el servidor.
+- mongoose: conecta y trabaja con MongoDB.
+- dotenv: carga variables de entorno.
+- cors: permite peticiones desde distintos orígenes.
+- bcryptjs: encripta contraseñas.
+- jsonwebtoken: crea y verifica tokens JWT.
+- nodemon: reinicia el servidor automáticamente durante el desarrollo.
+
+---
+
+## 7. Variables de entorno
+
+El proyecto necesita un archivo .env con variables como estas:
+
+```env
+PORT=3000
+MONGO_URI=mongodb://127.0.0.1:27017/primeraApi
+JWT_SECRET=mi_secreto_super_seguro
+```
+
+### Explicación de cada variable
+
+- PORT: indica el puerto donde correrá la API.
+- MONGO_URI: es la dirección de conexión a MongoDB.
+- JWT_SECRET: es una cadena secreta usada para firmar los tokens JWT.
+
+> Importante: nunca compartas tu JWT_SECRET ni tu MONGO_URI en un repositorio público.
+
+---
+
+## 8. Cómo ejecutar el proyecto
+
+Para iniciar el servidor en modo normal:
+
+```bash
+npm start
+```
+
+Para iniciar en modo desarrollo con reinicio automático:
+
+```bash
+npm run dev
+```
+
+Si todo está bien, verás un mensaje como este en la consola:
+
+```bash
+Servidor ejecutándose en el puerto 3000
+```
+
+---
+
+## 9. Cómo probar la API con Insomnia o Postman
+
+Puedes probar la API enviando peticiones HTTP manualmente.
+
+### Recomendación
+
+- Usa Insomnia o Postman.
+- Configura la URL base como: http://localhost:3000/api/users
+- Añade el header Content-Type: application/json cuando envíes datos.
+
+---
+
+## 10. Rutas disponibles
+
+### 10.1 GET /
+
+Esta ruta comprueba que la API funciona.
+
+Ejemplo:
+
+```http
+GET http://localhost:3000/
+```
+
+Respuesta esperada:
+
+```json
+{
+  "mensaje": "API funcionando correctamente"
+}
+```
+
+### 10.2 POST /api/users/
+
+Registra un nuevo usuario.
+
+Cuerpo de la petición:
+
+```json
+{
+  "name": "Ana",
+  "email": "ana@example.com",
+  "password": "123456"
+}
+```
+
+Respuesta esperada:
+
+```json
+{
+  "message": "Usuario registrado correctamente"
+}
+```
+
+### 10.3 POST /api/users/login
+
+Inicia sesión y devuelve un token JWT.
+
+Cuerpo de la petición:
+
+```json
+{
+  "email": "ana@example.com",
+  "password": "123456"
+}
+```
+
+Respuesta esperada:
+
+```json
+{
+  "message": "Login exitoso",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+}
+```
+
+### 10.4 GET /api/users/
+
+Obtiene todos los usuarios.
+
+Para usar esta ruta debes enviar el token JWT en el header Authorization.
+
+Ejemplo:
+
+```http
+Authorization: Bearer <tu_token>
+```
+
+### 10.5 PUT /api/users/:id
+
+Actualiza los datos de un usuario existente.
+
+Ejemplo de cuerpo:
+
+```json
+{
+  "name": "Ana Actualizada",
+  "email": "ana.nueva@example.com"
+}
+```
+
+### 10.6 DELETE /api/users/:id
+
+Elimina un usuario por su id.
+
+---
+
+## 11. ¿Qué hace JWT?
+
+JWT significa JSON Web Token.
+
+Es un token digital que sirve para identificar a un usuario de forma segura.
+
+Cuando el usuario inicia sesión correctamente, el servidor crea un token y se lo devuelve.
+
+Luego, en futuras peticiones, el cliente envía ese token para demostrar que está autenticado.
+
+### Flujo de JWT
+
+1. El usuario envía email y password.
+2. El servidor verifica que los datos sean correctos.
+3. Si todo está bien, crea un JWT.
+4. El cliente guarda el token.
+5. En rutas protegidas, el cliente envía el token.
+6. El servidor verifica si el token es válido.
+7. Si sí, permite la operación.
+
+---
+
+## 12. ¿Qué hace bcrypt?
+
+bcrypt es una librería para encriptar contraseñas.
+
+No se guarda la contraseña en texto plano, sino un hash.
+
+Esto mejora mucho la seguridad porque aunque alguien acceda a la base de datos, no verá las contraseñas reales.
+
+En este proyecto:
+
+- Cuando un usuario se registra, la contraseña se encripta.
+- Cuando intenta iniciar sesión, la contraseña ingresada se compara con la contraseña guardada.
+
+---
+
+## 13. Flujo completo del programa
+
+Este es el recorrido completo de una petición en esta API.
+
+### 13.1 Cuando inicia el servidor
+
+1. Se ejecuta index.js.
+2. Se carga dotenv.
+3. Se crea la aplicación Express.
+4. Se conecta a MongoDB con Mongoose.
+5. Se registran las rutas.
+6. El servidor queda esperando peticiones.
+
+### 13.2 Cuando llega una petición
+
+1. El cliente envía una petición HTTP.
+2. Express recibe la solicitud.
+3. La ruta correspondiente decide qué hacer.
+4. Si la ruta está protegida, se ejecuta el middleware de autenticación.
+5. Si el token es válido, se continúa al controlador.
+6. El controlador usa el modelo User para interactuar con MongoDB.
+7. MongoDB devuelve o guarda los datos.
+8. El controlador prepara una respuesta.
+9. El servidor la devuelve al cliente en formato JSON.
+
+---
+
+## 14. Ejemplo de flujo con registro
+
+1. El cliente envía una petición POST a /api/users/ con name, email y password.
+2. La ruta llama a createUser.
+3. El controlador revisa si el correo ya existe.
+4. Si no existe, encripta la contraseña con bcrypt.
+5. Crea un usuario con el modelo User.
+6. Guarda el usuario en MongoDB.
+7. Responde con un mensaje de éxito.
+
+---
+
+## 15. Ejemplo de flujo con login
+
+1. El cliente envía email y password a /api/users/login.
+2. El controlador busca al usuario en MongoDB.
+3. Compara la contraseña con bcrypt.
+4. Si coincide, crea un JWT.
+5. Devuelve el token al cliente.
+6. El cliente puede usar ese token en rutas protegidas.
+
+---
+
+## 16. Posibles errores comunes
+
+- Error de conexión a MongoDB: revisa MONGO_URI.
+- Error de token inválido: revisa el header Authorization.
+- Error 400 al registrar: quizá el correo ya existe.
+- Error 404 al iniciar sesión: el usuario no existe.
+- Error de contraseña incorrecta: la contraseña no coincide.
+
+---
+
+## 17. Buenas prácticas
+
+- Mantén tus secretos en .env.
+- Nunca guardes contraseñas en texto plano.
+- Usa JWT solo para autenticación.
+- Protege las rutas sensibles con middleware.
+- Usa mensajes de error claros.
+- Prueba la API con herramientas como Insomnia o Postman.
+
+---
+
+## 18. Conclusión
+
+Este proyecto es una excelente base para aprender cómo crear una API moderna con Node.js y Express.
+
+Aquí has visto cómo:
+
+- crear un servidor web,
+- definir rutas,
+- trabajar con MongoDB,
+- usar Mongoose,
+- proteger rutas con JWT,
+- y guardar contraseñas de forma segura con bcrypt.
+
+Si entiendes este proyecto, ya estás dando un gran paso para convertirte en un desarrollador backend.

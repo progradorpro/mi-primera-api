@@ -1,0 +1,125 @@
+// Importa la librería Express desde node_modules.
+// Express sirve para crear un servidor web en Node.js.
+import express from 'express';
+
+// Importa el contenido de bd.json como un objeto JSON.
+// `datos` será un arreglo con los elementos guardados en bd.json.
+import datos from './bd.json' with { type: 'json' };
+
+// Crea la aplicación Express.
+// `app` es el objeto que se usa para definir rutas y manejar peticiones.
+const app = express();
+
+// Middleware: permite que Express lea JSON en el cuerpo de las peticiones.
+// Sin esto, `req.body` estaría vacío en las solicitudes POST y PUT.
+app.use(express.json());
+
+// RUTA GET /personas
+// Devuelve todas las personas guardadas en el arreglo `datos`.
+app.get('/personas', (req, res) => {
+    // `res.json(datos)` responde con los datos en formato JSON.
+    res.json(datos);
+});
+
+// RUTA GET /personas/:id
+// Recibe un parámetro dinámico `id` en la ruta.
+app.get('/personas/:id', (req, res) => {
+
+    // `req.params.id` contiene el valor del parámetro `:id` como texto.
+    // `parseInt` convierte ese texto en número.
+    const id = parseInt(req.params.id);
+
+    // Busca dentro del arreglo `datos` una persona con el mismo id.
+    const persona = datos.find(p => p.id === id);
+
+    // Si no existe la persona, responde con estado 404 y un mensaje.
+    if (!persona) {
+        return res.status(404).json({
+            mensaje: 'Persona no encontrada'
+        });
+    }
+
+    // Si la persona existe, envía esa persona como JSON.
+    res.json(persona);
+});
+
+// RUTA POST /personas
+// Agrega una nueva persona al arreglo `datos`.
+app.post('/personas', (req, res) => {
+
+    // `req.body` contiene el JSON enviado por el cliente.
+    const nuevaPersona = req.body;
+
+    // Agrega la nueva persona al arreglo de datos.
+    datos.push(nuevaPersona);
+
+    // Responde con estado 201 (creado) y devuelve la persona agregada.
+    res.status(201).json({
+        mensaje: 'Persona agregada correctamente',
+        persona: nuevaPersona
+    });
+
+});
+
+// RUTA PUT /personas/:id
+// Actualiza los datos de una persona existente.
+app.put('/personas/:id', (req, res) => {
+
+    // Convierte el id recibido por ruta a número.
+    const id = parseInt(req.params.id);
+
+    // Busca la persona dentro del arreglo.
+    const persona = datos.find(p => p.id === id);
+
+    // Si no existe, devuelve un error 404.
+    if (!persona) {
+        return res.status(404).json({
+            mensaje: 'Persona no encontrada'
+        });
+    }
+
+    // Actualiza los campos `nombre` y `edad` con los datos del body.
+    persona.nombre = req.body.nombre;
+    persona.edad = req.body.edad;
+
+    // Envía la persona actualizada en la respuesta.
+    res.json({
+        mensaje: 'Persona actualizada correctamente',
+        persona
+    });
+
+});
+
+// RUTA DELETE /personas/:id
+// Elimina la persona con el id recibido.
+app.delete('/personas/:id', (req, res) => {
+
+    // Convierte el id a número para buscar el elemento correcto.
+    const id = parseInt(req.params.id);
+
+    // `findIndex` devuelve el índice del elemento o -1 si no lo encuentra.
+    const indice = datos.findIndex(p => p.id === id);
+
+    // Si no se encontró el índice, devuelve 404.
+    if (indice === -1) {
+        return res.status(404).json({
+            mensaje: 'Persona no encontrada'
+        });
+    }
+
+    // `splice` elimina el elemento del arreglo y devuelve un arreglo con el elemento eliminado.
+    const eliminado = datos.splice(indice, 1);
+
+    // Responde con la persona eliminada.
+    res.json({
+        mensaje: 'Persona eliminada correctamente',
+        persona: eliminado[0]
+    });
+
+});
+
+// Inicia el servidor en el puerto 3000.
+// Cuando el servidor arranca, muestra un mensaje en la terminal.
+app.listen(3000, () => {
+    console.log('El servidor está corriendo en el puerto 3000');
+});
