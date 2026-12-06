@@ -13,6 +13,9 @@ import dotenv from "dotenv";
 // Esto es muy útil cuando el frontend y el backend están en diferentes direcciones.
 import cors from "cors";
 
+// Importamos mongoose para consultar el estado de la conexión en /health.
+import mongoose from "mongoose";
+
 // Importamos la función que se encarga de conectar a MongoDB.
 // Este archivo está dentro de la carpeta config y contiene la lógica de conexión con la base de datos.
 import conectarDB from "./config/db.js";
@@ -29,10 +32,6 @@ dotenv.config();
 // Creamos una instancia de la aplicación Express.
 // Esta variable representa el servidor web que vamos a configurar.
 const app = express();
-
-// Llamamos a la función de conexión a MongoDB cuando inicia el servidor.
-// Así, la aplicación intenta conectarse a la base de datos justo al arrancar.
-conectarDB();
 
 // Habilitamos CORS para permitir peticiones desde otros orígenes.
 // Esto es importante cuando el frontend se ejecuta en otro puerto o dominio.
@@ -57,13 +56,60 @@ app.get("/", (req, res) => {
     });
 });
 
+// Ruta de salud usada por Render y por los monitoreos.
+// Responde 200 solo si el proceso está vivo y la base de datos está conectada.
+app.get("/health", (req, res) => {
+    const { readyState } = mongoose.connection;
+    const conectado = readyState === 1;
+
+    res.status(conectado ? 200 : 503).json({
+        estado: conectado ? "ok" : "degradado",
+        baseDatos: mongoose.connection.name || null,
+        uptimeSegundos: Math.round(process.uptime()),
+    });
+});
+
 // Definimos el puerto en el que escuchará el servidor.
-// Primero intentamos usar el valor de process.env.PORT.
+// Primero intentamos usar el valor de process.env.PORT (Render lo inyecta automáticamente).
 // Si no existe, usamos el puerto 3000 como valor por defecto.
 const PORT = process.env.PORT || 3000;
 
-// Iniciamos el servidor en el puerto elegido.
-// Cuando el servidor queda listo, se ejecuta la función de callback y aparece un mensaje en consola.
-app.listen(PORT, () => {
-    console.log(`Servidor ejecutándose en el puerto ${PORT}`);
-});
+// En producción (Render) el host debe ser 0.0.0.0 para aceptar tráfico externo.
+// En local dejamos que Node elija el comportamiento por defecto, que ya funciona con localhost.
+const HOST = process.env.HOST || "0.0.0.0";
+
+// Arranque controlado: primero conectamos a la base de datos y recién entonces
+// abrimos el puerto. Así nunca atendemos peticiones sin base de datos disponible.
+const iniciar = async () => {
+    try {
+        await conectarDB();
+    } catch (error) {
+        console.log("❌ No se pudo iniciar la API: la base de datos no está disponible");
+        process.exit(1);
+    }
+
+    // Iniciamos el servidor en el puerto elegido.
+    // Cuando el servidor queda listo, se ejecuta la función de callback y aparece un mensaje en consola.
+    const servidor = app.listen(PORT, HOST, () => {
+        console.log(`Servidor ejecutándose en el puerto ${PORT}`);
+    });
+
+    // Cierre limpio: cuando Render reinicia o detiene el servicio, cerramos
+    // el servidor y la conexión a Mongo para no dejar conexiones colgadas.
+    const cerrar = async (senal) => {
+        console.log(`\n${senal} recibido, cerrando la API...`);
+        servidor.close(async () => {
+            await mongoose.connection.close();
+            console.log("Conexión a MongoDB cerrada");
+            process.exit(0);
+        });
+
+        // Si el cierre tarda demasiado, forzamos la salida.
+        setTimeout(() => process.exit(1), 10000).unref();
+    };
+
+    process.on("SIGINT", () => cerrar("SIGINT"));
+    process.on("SIGTERM", () => cerrar("SIGTERM"));
+};
+
+iniciar();

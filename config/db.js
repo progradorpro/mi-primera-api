@@ -11,30 +11,105 @@ import dotenv from "dotenv";
 // Cargamos las variables de entorno.
 dotenv.config();
 
+// Nombre de la base de datos dentro del clúster.
+// Atlas entrega una URI sin nombre de base; si no lo indicamos, Mongoose usaría "test".
+// Aquí fijamos "primeraApi" para que los datos queden en una base identificable.
+const DB_NAME = process.env.MONGO_DB_NAME || "primeraApi";
+
+// Cantidad de intentos y espera entre ellos (en milisegundos).
+// En producción la base puede tardar en aceptar conexiones o estar momentáneamente caída;
+// los reintentos evitan que la API muera en el primer intento fallido.
+const MAX_RETRIES = Number(process.env.MONGO_RETRIES || 5);
+const RETRY_DELAY_MS = Number(process.env.MONGO_RETRY_DELAY_MS || 5000);
+
+// Promesa que garantiza que solo exista una conexión activa aunque se llame conectarDB más de una vez.
+let conexionEnCurso = null;
+
+// Pequeña utilidad para esperar sin bloquear el bucle de eventos.
+const esperar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 // Creamos una función asíncrona llamada conectarDB.
 // La palabra async indica que esta función realizará operaciones que pueden tardar un poco, como conectarse a la base de datos.
 const conectarDB = async () => {
-    try {
-        // Esperamos a que Mongoose intente conectarse a MongoDB usando la URI almacenada en process.env.MONGO_URI.
-        // Mongoose se encarga de establecer la conexión con la base de datos por nosotros.
-        await mongoose.connect(process.env.MONGO_URI);
+    // Si ya hay una conexión activa, no abrimos otra.
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
 
-        // Si la conexión fue exitosa, mostramos un mensaje en la consola para confirmar que todo está bien.
-        console.log("✅ MongoDB conectado correctamente");
+    // Si ya hay un intento en curso, devolvemos esa misma promesa.
+    if (conexionEnCurso) {
+        return conexionEnCurso;
+    }
 
-    } catch (error) {
+    conexionEnCurso = (async () => {
+        // Validamos la variable de entorno antes de intentar conectarnos.
+        // Así, si falta la configuración, el error es claro y no un "cannot read property" interno.
+        if (!process.env.MONGO_URI) {
+            throw new Error("Falta la variable de entorno MONGO_URI");
+        }
 
-        // Si algo falla, entramos al bloque catch.
-        // Aquí manejamos el error para que el programa no falle silenciosamente.
+        // Algunos entornos no permiten resolver registros DNS SRV aunque sí acepten TCP directo.
+        // Si se define MONGO_URI_FALLBACK, la usamos cuando la URI principal falla por completo.
+        const uris = [process.env.MONGO_URI];
+        if (process.env.MONGO_URI_FALLBACK) {
+            uris.push(process.env.MONGO_URI_FALLBACK);
+        }
+
+        for (let indiceUri = 0; indiceUri < uris.length; indiceUri += 1) {
+            const uri = uris[indiceUri];
+            const etiqueta = indiceUri === 0 ? "principal" : "respaldo";
+
+            for (let intento = 1; intento <= MAX_RETRIES; intento += 1) {
+                try {
+                    // Esperamos a que Mongoose intente conectarse a MongoDB usando la URI.
+                    // opts.dbName indica explícitamente sobre qué base trabajar dentro del clúster.
+                    await mongoose.connect(uri, {
+                        dbName: DB_NAME,
+                        // En producción usamos un pool moderado; en local uno pequeño por defecto.
+                        maxPoolSize: Number(process.env.MONGO_MAX_POOL || 10),
+                        // Tiempo máximo para seleccionar un servidor antes de fallar.
+                        serverSelectionTimeoutMS: Number(process.env.MONGO_SERVER_SELECTION_MS || 10000),
+                    });
+
+                    // Si la conexión fue exitosa, mostramos un mensaje en la consola para confirmar que todo está bien.
+                    console.log(`✅ MongoDB conectado correctamente (base: ${mongoose.connection.name}, uri: ${etiqueta})`);
+                    return mongoose.connection;
+                } catch (error) {
+                    // Si aún quedan intentos, esperamos un poco y volvemos a probar.
+                    if (intento < MAX_RETRIES) {
+                        console.log(`⚠️  Intento ${intento}/${MAX_RETRIES} (uri ${etiqueta}) fallido: ${error.message}`);
+                        await esperar(RETRY_DELAY_MS);
+                        continue;
+                    }
+
+                    // Agotados los intentos con esta URI, probamos la siguiente si existe.
+                    console.log(`⚠️  URI ${etiqueta} agotó sus ${MAX_RETRIES} intentos: ${error.message}`);
+                }
+            }
+        }
+
+        // Si llegamos aquí, ninguna de las URI logró conectar.
         console.log("❌ Error al conectar MongoDB");
+        throw new Error("No se pudo conectar a MongoDB con ninguna URI configurada");
+    })();
 
-        // Mostramos el mensaje del error para saber qué ocurrió.
-        console.log(error.message);
-
-        // Terminamos la ejecución del proceso porque sin base de datos la API no puede funcionar correctamente.
-        process.exit(1);
+    try {
+        return await conexionEnCurso;
+    } finally {
+        // Liberamos la promesa para permitir reintentos manuales si algo falla.
+        conexionEnCurso = null;
     }
 };
+
+// Escuchamos los eventos de la conexión para dejar rastro en los logs del servidor.
+// Esto es muy útil en Render, donde los logs son la única ventana al proceso.
+mongoose.connection.on("disconnected", () => {
+    console.log("⚠️  MongoDB desconectado");
+});
+
+mongoose.connection.on("reconnected", () => {
+    console.log("✅ MongoDB reconectado");
+});
 
 // Exportamos la función para que pueda ser utilizada desde index.js.
 export default conectarDB;

@@ -6,6 +6,9 @@
   "author": "erick",
   "type": "module",
   "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js"
@@ -16,7 +19,7 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^9.7.3"
+    "mongoose": "^8.24.1"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"

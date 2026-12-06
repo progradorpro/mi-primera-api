@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: primera-api
+    runtime: node
+    plan: free
+    region: virginia
+    branch: main
+    buildCommand: npm ci || npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Render inyecta PORT automáticamente; la app ya lo respeta.
+      - key: NODE_ENV
+        value: production
+      # Nombre de la base dentro del clúster de Atlas.
+      - key: MONGO_DB_NAME
+        value: primeraApi
+      # Las credenciales NO van en el repo: se cargan en el dashboard de Render.
+      # MONGO_URI          -> cadena de conexión de Atlas (srv o estándar)
+      # MONGO_URI_FALLBACK -> opcional, cadena alternativa si la principal falla
+      # JWT_SECRET         -> secreto largo y aleatorio para firmar los tokens
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
