@@ -1,0 +1,227 @@
+### ============================================================================
+###  primeraApi · Colección de peticiones HTTP
+### ============================================================================
+###
+###  Compatible con:
+###    - VS Code: extensión "REST Client" (Humao.rest-client)
+###    - JetBrains (IntelliJ, WebStorm, PyCharm): HTTP Client integrado
+###
+###  Cómo usar:
+###    1. Elegí el servidor en "baseUrl" (producción o local).
+###    2. Ejecutá "Login" y copiá el token de la respuesta.
+###    3. Pegá el token en "token" (abajo) y ejecutá el resto de peticiones.
+###
+###  En VS Code: clic en "Send Request" arriba de cada petición.
+###  En JetBrains: icono ▶ al costado de cada petición.
+###
+###  Producción: https://primera-api-q77n.onrender.com
+###  Nota: en el plan free de Render la primera petición puede tardar 30-60 s.
+### ============================================================================
+
+
+### ============================================================================
+###  VARIABLES
+### ============================================================================
+
+@baseUrl = https://primera-api-q77n.onrender.com
+# Para probar en local, reemplazá la línea anterior por:
+# @baseUrl = http://localhost:3000
+
+# Pegá acá el token que devuelve "Login" (sin la palabra Bearer).
+@token = PEGA_AQUI_EL_TOKEN
+
+# Id de un usuario. El ejemplo usa un ObjectId válido; para probar contra un
+# usuario real, copiá su _id de la respuesta de "Listar usuarios".
+@userId = 000000000000000000000000
+
+# Credenciales de un usuario de prueba. Si el email ya existe, el registro
+# devuelve 400; cambiá el valor para crear otro usuario.
+@email = demo.http@example.com
+@password = ClaveSegura123
+@name = Usuario HTTP
+
+
+### ============================================================================
+###  SALUD
+### ============================================================================
+
+### GET / — Comprueba que la API responde
+GET {{baseUrl}}/ HTTP/1.1
+Accept: application/json
+
+
+### GET /health — Estado del proceso y de la conexión a MongoDB
+GET {{baseUrl}}/health HTTP/1.1
+Accept: application/json
+
+
+### ============================================================================
+###  DOCUMENTACIÓN
+### ============================================================================
+
+### GET /openapi.json — Especificación OpenAPI 3.0.3
+GET {{baseUrl}}/openapi.json HTTP/1.1
+Accept: application/json
+
+
+### GET /docs — Swagger UI (abrir en el navegador, no en el cliente HTTP)
+GET {{baseUrl}}/docs HTTP/1.1
+Accept: text/html
+
+
+### ============================================================================
+###  AUTENTICACIÓN
+### ============================================================================
+
+### POST /api/users — Registrar un usuario
+POST {{baseUrl}}/api/users HTTP/1.1
+Content-Type: application/json
+
+{
+  "name": "{{name}}",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+
+### POST /api/users — Registrar con email que ya existe (debe dar 400)
+POST {{baseUrl}}/api/users HTTP/1.1
+Content-Type: application/json
+
+{
+  "name": "{{name}}",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+
+### POST /api/users/login — Iniciar sesión y obtener el JWT (copiar "token" a @token)
+POST {{baseUrl}}/api/users/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+
+### POST /api/users/login — Contraseña incorrecta (debe dar 401)
+POST {{baseUrl}}/api/users/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "clave_incorrecta"
+}
+
+
+### POST /api/users/login — Usuario inexistente (debe dar 404)
+POST {{baseUrl}}/api/users/login HTTP/1.1
+Content-Type: application/json
+
+{
+  "email": "noexiste.{{$randomInt 0 1000}}@example.com",
+  "password": "{{password}}"
+}
+
+
+### ============================================================================
+###  USUARIOS (requieren token en Authorization)
+### ============================================================================
+
+### GET /api/users — Listar todos los usuarios (copiá un _id para @userId)
+GET {{baseUrl}}/api/users HTTP/1.1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+
+### GET /api/users — Sin token (debe dar 401)
+GET {{baseUrl}}/api/users HTTP/1.1
+Accept: application/json
+
+
+### GET /api/users — Token inválido (debe dar 401)
+GET {{baseUrl}}/api/users HTTP/1.1
+Authorization: Bearer token.invalido.aqui
+Accept: application/json
+
+
+### PUT /api/users/:id — Actualizar el nombre del usuario
+PUT {{baseUrl}}/api/users/{{userId}} HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Nombre Actualizado {{$randomInt 0 1000}}"
+}
+
+
+### PUT /api/users/:id — Actualizar nombre y email
+PUT {{baseUrl}}/api/users/{{userId}} HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Nombre Actualizado",
+  "email": "nuevo.{{$randomInt 0 1000}}@example.com"
+}
+
+
+### PUT /api/users/:id — Sin token (debe dar 401)
+PUT {{baseUrl}}/api/users/{{userId}} HTTP/1.1
+Content-Type: application/json
+
+{
+  "name": "Sin token"
+}
+
+
+### PUT /api/users/:id — Id inexistente (debe dar 404)
+PUT {{baseUrl}}/api/users/000000000000000000000000 HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Nadie"
+}
+
+
+### PUT /api/users/:id — Id inválido (debe dar 400)
+PUT {{baseUrl}}/api/users/no-es-un-id HTTP/1.1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Id inválido"
+}
+
+
+### DELETE /api/users/:id — Eliminar el usuario
+DELETE {{baseUrl}}/api/users/{{userId}} HTTP/1.1
+Authorization: Bearer {{token}}
+
+
+### DELETE /api/users/:id — Sin token (debe dar 401)
+DELETE {{baseUrl}}/api/users/{{userId}} HTTP/1.1
+
+
+### DELETE /api/users/:id — Repetido o inexistente (debe dar 404)
+DELETE {{baseUrl}}/api/users/{{userId}} HTTP/1.1
+Authorization: Bearer {{token}}
+
+
+### ============================================================================
+###  AUTOMATIZAR EL TOKEN (opcional)
+### ============================================================================
+###  Por defecto alcanza con ejecutar Login y pegar el token en @token.
+###
+###  VS Code REST Client: agregá "> {% ... %}" o nombrá la petición de login
+###  con "# @name login" y usá {{login.response.body.$.token}} directamente
+###  en el header Authorization de las demás peticiones.
+###
+###  JetBrains HTTP Client: agregá un response handler al final del login:
+###    > {%
+###        client.global.set("token", response.body.token);
+###      %}
+###  y luego el resto del archivo resuelve {{token}} sin pegar nada a mano.
+### ============================================================================

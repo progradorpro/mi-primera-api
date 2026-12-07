@@ -307,3 +307,24 @@ API_BASE_URL=https://primera-api-q77n.onrender.com node --test-reporter=spec tes
 Cubre: salud, documentación, registro, duplicados, login válido/inválido/inexistente, protección JWT (sin token, esquema incorrecto, token basura, token válido), CRUD completo, ids inválidos/inexistentes y rutas inexistentes.
 
 > En Windows con PowerShell, usar `$env:API_BASE_URL="https://..."` antes del comando.
+
+---
+
+## Colección de peticiones HTTP (.http)
+
+Archivo: `docs/primeraApi.http`
+
+Compatible con **VS Code REST Client** y **JetBrains HTTP Client**. Incluye las 20 peticiones del API (salud, documentación, autenticación, CRUD y casos de error).
+
+Para usarlo:
+
+1. Abrí el archivo en el editor con la extensión correspondiente.
+2. Elegí el servidor en `@baseUrl` (producción o `http://localhost:3000`).
+3. Ejecutá **Login**, copiá el `token` y pegalo en `@token`.
+4. Ejecutá el resto de peticiones.
+
+Verificación automatizada de la colección (ejecuta las 20 peticiones contra la API real):
+
+```bash
+node tests/http-collection.test.mjs
+```

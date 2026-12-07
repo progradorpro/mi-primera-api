@@ -318,6 +318,8 @@ La interfaz no depende de CDNs externos: el HTML, CSS y JavaScript se sirven des
 
 También hay una referencia en Markdown en `docs/endpoints.md` y una colección de Postman en `postman/primeraApi.postman_collection.json`.
 
+Para clientes HTTP integrados en el editor (VS Code REST Client o JetBrains) está `docs/primeraApi.http`, con las 20 peticiones y variables de archivo.
+
 ---
 
 ## 11. Conexión con MongoDB Atlas
