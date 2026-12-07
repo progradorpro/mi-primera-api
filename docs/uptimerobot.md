@@ -73,14 +73,24 @@ Si me pasás la API key, lo creo yo con la sintaxis de la v3 y te muestro la res
 
 ## Alta sin API key (flujo para agentes)
 
-UptimeRobot publica un flujo pensado para asistentes de IA: se envía la URL y el email del dueño, el dueño confirma con un clic en el correo y el monitor queda activo en el plan free (`Quick Monitor Setup for AI agents`, https://uptimerobot.com/api/).
+UptimeRobot tiene un flujo pensado para asistentes de IA, gateado con proof-of-work, que no requiere cuenta ni API key:
 
-Para usar ese camino conmigo necesito:
+1. `GET https://api.uptimerobot.com/agentic/agent-monitor/challenge?email=<email>&url=<url>`
+   Devuelve `{ nonce, timestamp, difficulty, signature }`.
+2. Resolver el desafío: encontrar un `counter` tal que
+   `SHA-256("<nonce>|<counter>")` tenga `difficulty` bits en cero al inicio.
+3. `POST https://api.uptimerobot.com/agentic/agent-monitor` con
+   `{ email, url, nonce, timestamp, counter, signature }`.
+4. El dueño del email recibe un correo y confirma con un clic. Recién ahí el monitor queda activo.
 
-1. El **email** donde querés recibir las alertas.
-2. Que hagas el clic de confirmación que te va a llegar.
+### Estado de este proyecto
 
-Con eso hago el alta y te confirmo que el monitor está pidiendo `/health` cada 5 minutos.
+- **Solicitud enviada:** sí, para `https://primera-api-q77n.onrender.com/health`
+- **Email de alertas:** `j60945959@gmail.com`
+- **Respuesta de la API:** `{"status":"ok","message":"If your email is valid, you will receive an activation email shortly."}`
+- **Pendiente:** el clic de confirmación en el correo. Sin ese clic el monitor **no** se crea.
+
+Después del clic, el monitor hace un `GET /health` cada 5 minutos y avisa por email si falla. No soporta keyword en este flujo: controla código HTTP, no el contenido.
 
 ## Qué hacer si llega una alerta
 
