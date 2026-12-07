@@ -5,3 +5,5 @@ node_modules
 # El lockfile versionado original declaraba versiones inexistentes y rompía el build,
 # así que se regenera en cada instalación (npm install en Render).
 package-lock.json
+.npm-cache/
+.tmp-*
