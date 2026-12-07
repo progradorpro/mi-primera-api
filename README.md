@@ -4,6 +4,22 @@ Este proyecto es una API básica creada con Node.js, Express, MongoDB, Mongoose,
 
 Su objetivo es enseñar, de forma muy sencilla, cómo funciona una aplicación backend que permite registrar usuarios, iniciar sesión, consultar usuarios y proteger algunas rutas con autenticación.
 
+## 🌐 API en producción
+
+| Recurso | URL |
+| --- | --- |
+| API | **https://primera-api-q77n.onrender.com** |
+| Swagger UI | https://primera-api-q77n.onrender.com/docs |
+| Especificación OpenAPI | https://primera-api-q77n.onrender.com/openapi.json |
+| Health check | https://primera-api-q77n.onrender.com/health |
+
+```http
+GET https://primera-api-q77n.onrender.com/api/users
+Authorization: Bearer <token>
+```
+
+> Plan free de Render: el servicio se suspende tras ~15 minutos sin tráfico. La primera petición después de eso puede tardar 30-60 segundos.
+
 Este README ha sido escrito como una guía de estudio para principiantes. Si lo lees con atención, podrás entender todo el flujo del proyecto desde que llega una petición HTTP hasta que se devuelve una respuesta.
 
 ---
@@ -146,59 +162,95 @@ Estas dependencias están definidas en package.json:
 
 ## 7. Variables de entorno
 
-El proyecto necesita un archivo .env con variables como estas:
+La configuración real vive en **Render**, no en el repo. Las variables necesarias son:
+
+| Variable | Obligatoria | Descripción |
+| --- | --- | --- |
+| `MONGO_URI` | Sí | Cadena de conexión a MongoDB Atlas. |
+| `JWT_SECRET` | Sí | Secreto con el que se firman los tokens (largo y aleatorio). |
+| `MONGO_DB_NAME` | No | Base dentro del clúster (por defecto `primeraApi`). |
+| `PORT` | No | Render lo inyecta automáticamente. |
+
+> Importante: nunca subas `MONGO_URI` ni `JWT_SECRET` al repositorio. En Render se cargan en **Environment**.
+
+Para desarrollo local, copiá `.env.example` a `.env` y completá los valores:
+
+```bash
+cp .env.example .env
+```
 
 ```env
 PORT=3000
-MONGO_URI=mongodb://127.0.0.1:27017/primeraApi
+MONGO_URI=mongodb+srv://USUARIO:PASSWORD@cluster0.xxxxx.mongodb.net/primeraApi?retryWrites=true&w=majority
 JWT_SECRET=mi_secreto_super_seguro
 ```
 
 ### Explicación de cada variable
 
-- PORT: indica el puerto donde correrá la API.
-- MONGO_URI: es la dirección de conexión a MongoDB.
-- JWT_SECRET: es una cadena secreta usada para firmar los tokens JWT.
-
-> Importante: nunca compartas tu JWT_SECRET ni tu MONGO_URI en un repositorio público.
+- `PORT`: puerto donde correrá la API (en Render lo define la plataforma).
+- `MONGO_URI`: dirección de conexión a MongoDB Atlas.
+- `JWT_SECRET`: cadena secreta usada para firmar los tokens JWT.
 
 ---
 
 ## 8. Cómo ejecutar el proyecto
 
-Para iniciar el servidor en modo normal:
+La API ya está desplegada y es la forma recomendada de usarla:
+
+**https://primera-api-q77n.onrender.com**
+
+Para correrlo en tu equipo hace falta el archivo `.env` (ver sección 7). Luego:
 
 ```bash
+npm install
 npm start
 ```
 
-Para iniciar en modo desarrollo con reinicio automático:
+Para desarrollo con reinicio automático:
 
 ```bash
 npm run dev
 ```
 
-Si todo está bien, verás un mensaje como este en la consola:
+Si todo está bien, verás en la consola:
 
 ```bash
+✅ MongoDB conectado correctamente (base: primeraApi)
 Servidor ejecutándose en el puerto 3000
 ```
+
+> En el plan free de Render el servicio se suspende tras ~15 minutos sin tráfico. La primera petición después de eso puede tardar 30-60 segundos.
 
 ---
 
 ## 9. Cómo probar la API con Insomnia o Postman
 
-Puedes probar la API enviando peticiones HTTP manualmente.
+La API pública está en:
+
+```
+https://primera-api-q77n.onrender.com
+```
 
 ### Recomendación
 
-- Usa Insomnia o Postman.
-- Configura la URL base como: http://localhost:3000/api/users
-- Añade el header Content-Type: application/json cuando envíes datos.
+- Usa Postman, Insomnia o la Swagger UI interactiva: **https://primera-api-q77n.onrender.com/docs**
+- Configura la URL base como: `https://primera-api-q77n.onrender.com/api/users`
+- Añade el header `Content-Type: application/json` cuando envíes datos.
+- En rutas protegidas, agrega `Authorization: Bearer <token>`.
+
+También podés importar la colección lista: `postman/primeraApi.postman_collection.json` (ya apunta a la URL de producción) o usar `docs/primeraApi.http`.
+
+Para probar contra un servidor local, reemplazá la URL por `http://localhost:3000`.
 
 ---
 
 ## 10. Rutas disponibles
+
+Todas las rutas se resuelven contra la URL base de producción:
+
+```
+https://primera-api-q77n.onrender.com
+```
 
 ### 10.1 GET /
 
@@ -207,7 +259,7 @@ Esta ruta comprueba que la API funciona.
 Ejemplo:
 
 ```http
-GET http://localhost:3000/
+GET https://primera-api-q77n.onrender.com/
 ```
 
 Respuesta esperada:
@@ -310,15 +362,15 @@ La API expone su propia documentación:
 - **`GET /docs`** → Swagger UI interactiva para probar todos los endpoints desde el navegador.
 - **`GET /openapi.json`** → especificación OpenAPI 3.0.3 (7 rutas, 8 esquemas).
 
-Producción: https://primera-api-q77n.onrender.com/docs
+**Swagger UI en producción: https://primera-api-q77n.onrender.com/docs**
 
-En local: http://localhost:3000/docs
+**Especificación en producción: https://primera-api-q77n.onrender.com/openapi.json**
 
 La interfaz no depende de CDNs externos: el HTML, CSS y JavaScript se sirven desde el propio servidor, así que funciona aunque la plataforma no tenga salida a internet.
 
 También hay una referencia en Markdown en `docs/endpoints.md` y una colección de Postman en `postman/primeraApi.postman_collection.json`.
 
-Para clientes HTTP integrados en el editor (VS Code REST Client o JetBrains) está `docs/primeraApi.http`, con las 20 peticiones y variables de archivo.
+Para clientes HTTP integrados en el editor (VS Code REST Client o JetBrains) está `docs/primeraApi.http`, con las 21 peticiones y variables de archivo.
 
 ---
 
@@ -407,10 +459,9 @@ La colección está lista para importar: `postman/primeraApi.postman_collection.
 ### 13.1 Importar
 
 1. Abre Postman → **Import** → selecciona el archivo `postman/primeraApi.postman_collection.json`.
-2. En la colección, abre la pestaña **Variables**.
-3. Cambia `baseUrl` por:
-   - `http://localhost:3000` si corrés la API en tu PC; o
-   - `https://primera-api-q77n.onrender.com` (producción actual).
+2. La variable `baseUrl` ya está configurada con la URL de producción:
+   `https://primera-api-q77n.onrender.com`
+3. Si querés probar un servidor local, cambiá `baseUrl` por `http://localhost:3000`.
 
 ### 13.2 Orden de ejecución
 
