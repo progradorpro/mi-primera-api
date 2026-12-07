@@ -303,6 +303,21 @@ Ruta de salud usada por Render y por monitoreos externos. Responde 200 solo si e
 }
 ```
 
+### 10.8 Documentación interactiva (Swagger UI)
+
+La API expone su propia documentación:
+
+- **`GET /docs`** → Swagger UI interactiva para probar todos los endpoints desde el navegador.
+- **`GET /openapi.json`** → especificación OpenAPI 3.0.3 (7 rutas, 8 esquemas).
+
+Producción: https://primera-api-q77n.onrender.com/docs
+
+En local: http://localhost:3000/docs
+
+La interfaz no depende de CDNs externos: el HTML, CSS y JavaScript se sirven desde el propio servidor, así que funciona aunque la plataforma no tenga salida a internet.
+
+También hay una referencia en Markdown en `docs/endpoints.md` y una colección de Postman en `postman/primeraApi.postman_collection.json`.
+
 ---
 
 ## 11. Conexión con MongoDB Atlas
