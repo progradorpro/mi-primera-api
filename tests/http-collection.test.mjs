@@ -11,12 +11,19 @@ const raw = readFileSync(FILE, 'utf8');
 const vars = {};
 for (const m of raw.matchAll(/^@(\w+)\s*=\s*(.*)$/gm)) vars[m[1]] = m[2].trim();
 
+// Por defecto se prueba contra la URL del archivo (@baseUrl), que apunta a
+// producción. Para probar un servidor local:
+//   API_BASE_URL=http://127.0.0.1:3000 node tests/http-collection.test.mjs
+if (process.env.API_BASE_URL) {
+  vars.baseUrl = process.env.API_BASE_URL.replace(/\/$/, '');
+}
+
 // 2. Peticiones: se parsean por lineas de metodo; los encabezados terminan en
 // la primera linea vacia o en la siguiente linea de metodo.
 const lineas = raw.split(/\r?\n/);
 const peticiones = [];
 for (let i = 0; i < lineas.length; i += 1) {
-  const m = lineas[i].match(/^(GET|POST|PUT|DELETE|PATCH)\s+(\S+)/);
+  const m = lineas[i].match(/^(GET|POST|PUT|PATCH|DELETE)\s+(\S+)/);
   if (!m) continue;
 
   // Titulo: la linea "### ..." inmediatamente anterior, si existe.
@@ -33,7 +40,7 @@ for (let i = 0; i < lineas.length; i += 1) {
   let enBody = false;
   for (let j = i + 1; j < lineas.length; j += 1) {
     const line = lineas[j];
-    if (line.startsWith('###') || /^(GET|POST|PUT|DELETE|PATCH)\s+\S+/.test(line)) break;
+    if (line.startsWith('###') || /^(GET|POST|PUT|PATCH|DELETE)\s+\S+/.test(line)) break;
     if (!enBody && line.trim() === '') { enBody = true; continue; }
     if (!enBody) {
       const h = line.match(/^([\w-]+):\s*(.*)$/);
@@ -84,7 +91,8 @@ const esperado = (titulo) => {
   if (/debe dar (\d{3})/.test(titulo)) return Number(titulo.match(/debe dar (\d{3})/)[1]);
   if (/Registrar un usuario/i.test(titulo)) return 201;
   if (/Login|Iniciar sesión/i.test(titulo)) return 200;
-  if (/Eliminar|Actualizar|Listar/i.test(titulo)) return 200;
+  if (/PATCH/i.test(titulo)) return 200;
+  if (/Eliminar|Actualizar|Listar|Obtener/i.test(titulo)) return 200;
   return null;
 };
 
@@ -133,20 +141,45 @@ vars.email = runEmail;
   }
 }
 
-// Con el token, obtenemos el primer _id disponible para la variable userId.
+// Con el token, obtenemos el _id del usuario que registramos en esta corrida.
+// No usamos "el primero de la lista" para no depender de datos de corridas
+// anteriores que pueden estar borrados o ser fixtures viejos.
 {
   const url = resolver('{{baseUrl}}/api/users');
   const r = await request('GET', url, { Authorization: `Bearer ${vars.token}` });
   try {
     const lista = JSON.parse(r.body);
-    if (Array.isArray(lista) && lista[0]) vars.userId = lista[0]._id;
+    const mio = lista.find((u) => u.email === runEmail);
+    if (mio) vars.userId = mio._id;
   } catch { /* sin lista, userId queda en el placeholder */ }
+}
+
+// Los PATCH modifican al usuario, así que necesitan uno propio que no se borre
+// en la sección DELETE. Creamos un usuario "parcheable" con email único.
+let idParcheable = null;
+{
+  const emailPatch = `http.patch.${stamp}@example.com`;
+  const reg = await request('POST', resolver('{{baseUrl}}/api/users'), { 'Content-Type': 'application/json' },
+    JSON.stringify({ name: 'Patch Target', email: emailPatch, password: 'ClaveSegura123' }));
+  try {
+    const lista = await request('GET', resolver('{{baseUrl}}/api/users'), { Authorization: `Bearer ${vars.token}` });
+    const arr = JSON.parse(lista.body);
+    const u = arr.find((x) => x.email === emailPatch);
+    if (u) idParcheable = u._id;
+  } catch { /* si falla, los PATCH usan userId */ }
 }
 
 for (const p of peticiones) {
   // Todos los registros de esta corrida usan el email único: el primero crea
   // (201) y el segundo choca con el índice único (400).
-  const url = resolver(p.urlRaw);
+  // Los PATCH apuntan a un usuario propio para no depender del que se elimina.
+  const esPatch = p.method === 'PATCH';
+  const urlBase = esPatch && idParcheable
+    ? p.urlRaw.replace('{{userId}}', idParcheable)
+    : p.urlRaw;
+  const url = resolver(urlBase);
+  if (p.titulo && p.titulo.includes("Obtener un usuario por su id")) {
+  }
   const headers = Object.fromEntries(Object.entries(p.headers).map(([k, v]) => [k, resolver(v)]));
   const body = resolver(p.body).replace(`"email": "${vars.email}"`, `"email": "${runEmail}"`);
   const r = await request(p.method, url, headers, body);
@@ -182,7 +215,7 @@ console.log(`\ntotal=${probadas} fallidas=${fallidas}`);
     const token = JSON.parse(login.body).token;
     const lista = JSON.parse((await request('GET', resolver('{{baseUrl}}/api/users'), { Authorization: `Bearer ${token}` })).body);
     for (const u of lista) {
-      if (/^http\.(run|demo)\./.test(u.email)) {
+      if (/^http\.(run|patch|demo)\./.test(u.email)) {
         await request('DELETE', `${resolver('{{baseUrl}}')}/api/users/${u._id}`, { Authorization: `Bearer ${token}` });
       }
     }

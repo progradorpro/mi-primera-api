@@ -13,18 +13,58 @@ import jwt from "jsonwebtoken";
 // Gracias a este archivo, el controlador puede consultar, crear, actualizar y borrar usuarios.
 import User from "../models/user.model.js";
 
+// Importamos mongoose para validar los ids que llegan por la URL.
+// Si el id no es un ObjectId válido, Mongo lanzaría un CastError poco claro;
+// preferimos responder 400 con un mensaje entendible.
+import mongoose from "mongoose";
+
+// Proyección que excluye el hash de la contraseña en las respuestas.
+// Nunca devolvemos el campo password, ni siquiera encriptado.
+const SIN_PASSWORD = { password: 0, __v: 0 };
+
+// Valida que el id tenga forma de ObjectId.
+// Devuelve el propio id si es válido o null si no lo es.
+const idValido = (id) => (mongoose.isValidObjectId(id) ? id : null);
+
 // Definimos una función para obtener todos los usuarios.
 // req representa la petición del cliente y res representa la respuesta que vamos a devolver.
 export const getUsers = async (req, res) => {
   try {
     // User.find() consulta todos los documentos de la colección de usuarios en MongoDB.
     // Como esta operación puede tardar, usamos await para esperar su resultado.
-    const users = await User.find();
+    // La proyección evita que el hash de la contraseña salga en la respuesta.
+    const users = await User.find({}, SIN_PASSWORD);
 
     // Enviamos la lista de usuarios al cliente en formato JSON.
     res.json(users);
   } catch (error) {
     // Si ocurre algún error, enviamos un código 500 y el mensaje del error.
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// Definimos una función para obtener un usuario por su id.
+// El id llega como parámetro dinámico de la ruta: /api/users/:id
+export const getUserById = async (req, res) => {
+  const { id } = req.params;
+
+  // Si el id no tiene forma de ObjectId, respondemos 400 sin consultar la base.
+  if (!idValido(id)) {
+    return res.status(400).json({ message: "Id inválido" });
+  }
+
+  try {
+    // Buscamos el documento por su id, excluyendo la contraseña.
+    const user = await User.findById(id, SIN_PASSWORD);
+
+    // Si no existe, respondemos 404.
+    if (!user) {
+      return res.status(404).json({ message: "Usuario no encontrado" });
+    }
+
+    // Devolvemos el usuario encontrado.
+    res.json(user);
+  } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
@@ -89,10 +129,16 @@ export const createUser = async (req, res) => {
 
 // Definimos una función para actualizar un usuario existente.
 // Aquí el cliente envía el id en la URL y los nuevos datos en el cuerpo de la petición.
+// PUT reemplaza los campos enviados; PATCH actualiza solo los que llegan.
 export const updateUser = async (req, res) => {
   // Obtenemos el id desde req.params.
   // req.params contiene los parámetros dinámicos de la ruta, como :id.
   const { id } = req.params;
+
+  // Si el id no tiene forma de ObjectId, respondemos 400 sin consultar la base.
+  if (!idValido(id)) {
+    return res.status(400).json({ message: "Id inválido" });
+  }
 
   // Obtenemos los datos nuevos desde req.body.
   const { name, email } = req.body;
@@ -101,10 +147,11 @@ export const updateUser = async (req, res) => {
     // Buscamos un usuario por su id y lo actualizamos.
     // findByIdAndUpdate recibe tres argumentos: el id, los campos nuevos y opciones.
     // { new: true } hace que Mongoose nos devuelva el documento ya actualizado.
+    // La proyección evita devolver el hash de la contraseña.
     const updatedUser = await User.findByIdAndUpdate(
       id,
       { name, email },
-      { new: true }
+      { new: true, projection: SIN_PASSWORD, runValidators: true }
     );
 
     // Si no se encontró ningún usuario con ese id, respondemos con 404.
@@ -125,12 +172,66 @@ export const updateUser = async (req, res) => {
   }
 };
 
+// Definimos una función para actualizar parcialmente un usuario (PATCH).
+// A diferencia de PUT, solo modifica los campos que vienen en el cuerpo.
+export const patchUser = async (req, res) => {
+  const { id } = req.params;
+
+  // Si el id no tiene forma de ObjectId, respondemos 400 sin consultar la base.
+  if (!idValido(id)) {
+    return res.status(400).json({ message: "Id inválido" });
+  }
+
+  const cambios = {};
+
+  // Solo aceptamos los campos editables.
+  // La contraseña no se puede cambiar por esta ruta: requiere un flujo propio.
+  if (req.body.name !== undefined) cambios.name = req.body.name;
+  if (req.body.email !== undefined) cambios.email = req.body.email;
+
+  if (req.body.password !== undefined) {
+    return res.status(400).json({
+      message: "La contraseña no se puede modificar por esta ruta"
+    });
+  }
+
+  // Si no mandaron ningún campo editable, no tiene sentido consultar la base.
+  if (Object.keys(cambios).length === 0) {
+    return res.status(400).json({
+      message: "No se enviaron campos para actualizar (name o email)"
+    });
+  }
+
+  try {
+    // Actualizamos solo los campos enviados, sin reemplazar el documento.
+    const updatedUser = await User.findByIdAndUpdate(
+      id,
+      { $set: cambios },
+      { new: true, projection: SIN_PASSWORD, runValidators: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: "Usuario no encontrado" });
+    }
+
+    res.json(updatedUser);
+  } catch (error) {
+    // Un email duplicado o un dato inválido cae aquí como error 400.
+    res.status(400).json({ message: error.message });
+  }
+};
+
 // Definimos una función para eliminar un usuario.
 // El id llega también por la URL y se usa para encontrar el documento correcto.
 export const deleteUser = async (req, res) => {
 
   // Obtenemos el id del parámetro dinámico de la ruta.
   const { id } = req.params;
+
+  // Si el id no tiene forma de ObjectId, respondemos 400 sin consultar la base.
+  if (!idValido(id)) {
+    return res.status(400).json({ message: "Id inválido" });
+  }
 
   try {
 

@@ -30,7 +30,6 @@
           "_id": { "type": "string", "example": "66f1a2b3c4d5e6f708192a3b" },
           "name": { "type": "string", "example": "Usuario Demo" },
           "email": { "type": "string", "format": "email", "example": "demo@example.com" },
-          "password": { "type": "string", "description": "Hash bcrypt de la contraseña.", "example": "$2b$10$..." },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
         }
@@ -56,6 +55,14 @@
         "type": "object",
         "properties": {
           "name": { "type": "string", "example": "Usuario Actualizado" },
+          "email": { "type": "string", "format": "email", "example": "nuevo@example.com" }
+        }
+      },
+      "PatchRequest": {
+        "type": "object",
+        "description": "Solo se aplican los campos presentes. La contraseña no se puede cambiar por esta ruta.",
+        "properties": {
+          "name": { "type": "string", "example": "Solo Nombre" },
           "email": { "type": "string", "format": "email", "example": "nuevo@example.com" }
         }
       },
@@ -205,6 +212,75 @@
       }
     },
     "/api/users/{id}": {
+      "get": {
+        "tags": ["Usuarios"],
+        "summary": "Obtener un usuario por su id",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "66f1a2b3c4d5e6f708192a3b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuario encontrado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } }
+          },
+          "400": {
+            "description": "Id inválido (no es un ObjectId)",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "401": {
+            "description": "No autorizado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Usuario no encontrado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Usuarios"],
+        "summary": "Actualizar parcialmente un usuario",
+        "description": "Solo modifica los campos enviados. La contraseña no se puede cambiar por esta ruta.",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "66f1a2b3c4d5e6f708192a3b"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PatchRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Usuario actualizado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } }
+          },
+          "400": {
+            "description": "Id inválido, sin campos, o intento de cambiar la contraseña",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "401": {
+            "description": "No autorizado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Usuario no encontrado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
       "put": {
         "tags": ["Usuarios"],
         "summary": "Actualizar un usuario",

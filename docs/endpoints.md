@@ -1,4 +1,4 @@
-# Endpoints de primeraApi
+﻿# Endpoints de primeraApi
 
 Documento de referencia rápida. La documentación interactiva está en:
 
@@ -24,7 +24,9 @@ Documento de referencia rápida. La documentación interactiva está en:
 | `POST` | `/api/users` | No | Registrar usuario |
 | `POST` | `/api/users/login` | No | Login y obtención de JWT |
 | `GET` | `/api/users` | **Sí** | Listar usuarios |
-| `PUT` | `/api/users/:id` | **Sí** | Actualizar usuario |
+| `GET` | `/api/users/:id` | **Sí** | Obtener un usuario por id |
+| `PUT` | `/api/users/:id` | **Sí** | Actualizar usuario (reemplaza datos) |
+| `PATCH` | `/api/users/:id` | **Sí** | Actualizar parcialmente un usuario |
 | `DELETE` | `/api/users/:id` | **Sí** | Eliminar usuario |
 | `GET` | `/docs` | No | Swagger UI |
 | `GET` | `/openapi.json` | No | Especificación OpenAPI |
@@ -172,10 +174,8 @@ Authorization: Bearer <token>
     "_id": "66f1a2b3c4d5e6f708192a3b",
     "name": "Usuario Demo",
     "email": "demo@example.com",
-    "password": "$2b$10$...",
     "createdAt": "2026-12-06T23:59:12.555Z",
-    "updatedAt": "2026-12-06T23:59:12.555Z",
-    "__v": 0
+    "updatedAt": "2026-12-06T23:59:12.555Z"
   }
 ]
 ```
@@ -186,7 +186,7 @@ Authorization: Bearer <token>
 | `401` | Sin token, token inválido o expirado |
 | `500` | Error de base |
 
-> El campo `password` devuelto es el **hash bcrypt**, no la contraseña original.
+> El hash de la contraseña **no** se devuelve en ninguna respuesta.
 
 ```bash
 curl https://primera-api-q77n.onrender.com/api/users \
@@ -195,7 +195,37 @@ curl https://primera-api-q77n.onrender.com/api/users \
 
 ---
 
-## 6. PUT /api/users/:id
+## 6. GET /api/users/:id
+
+Obtiene un único usuario por su id. **Requiere token.**
+
+**Respuesta `200`**
+
+```json
+{
+  "_id": "66f1a2b3c4d5e6f708192a3b",
+  "name": "Usuario Demo",
+  "email": "demo@example.com",
+  "createdAt": "2026-12-06T23:59:12.555Z",
+  "updatedAt": "2026-12-06T23:59:12.555Z"
+}
+```
+
+| Código | Cuándo |
+| --- | --- |
+| `200` | Usuario encontrado |
+| `400` | El id no es un ObjectId válido (ej. `no-es-un-id`) |
+| `401` | Sin token o token inválido |
+| `404` | Usuario no encontrado |
+
+```bash
+curl https://primera-api-q77n.onrender.com/api/users/<id> \
+  -H "Authorization: Bearer <token>"
+```
+
+---
+
+## 7. PUT /api/users/:id
 
 Actualiza `name` y/o `email` de un usuario. **Requiere token.**
 
@@ -234,7 +264,53 @@ curl -X PUT https://primera-api-q77n.onrender.com/api/users/<id> \
 
 ---
 
-## 7. DELETE /api/users/:id
+## 8. PATCH /api/users/:id
+
+Actualiza **parcialmente** un usuario: solo se modifican los campos enviados. **Requiere token.**
+
+Diferencias con PUT:
+
+- `PUT` reemplaza los campos enviados (los omitidos se sobrescriben según el modelo).
+- `PATCH` usa `$set`: toca únicamente los campos presentes.
+- `PATCH` **no** permite cambiar la contraseña.
+
+**Cuerpo** (al menos uno de los dos campos)
+
+```json
+{
+  "name": "Solo Nombre"
+}
+```
+
+**Respuesta `200`** — el usuario actualizado, sin `password`:
+
+```json
+{
+  "_id": "66f1a2b3c4d5e6f708192a3b",
+  "name": "Solo Nombre",
+  "email": "demo@example.com",
+  "createdAt": "2026-12-06T23:59:12.555Z",
+  "updatedAt": "2026-12-07T01:33:02.976Z"
+}
+```
+
+| Código | Cuándo |
+| --- | --- |
+| `200` | Actualizado |
+| `400` | Id inválido, sin campos editables o intento de cambiar `password` |
+| `401` | Sin token o token inválido |
+| `404` | Usuario no encontrado |
+
+```bash
+curl -X PATCH https://primera-api-q77n.onrender.com/api/users/<id> \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Solo Nombre"}'
+```
+
+---
+
+## 9. DELETE /api/users/:id
 
 Elimina un usuario. **Requiere token.**
 
@@ -258,13 +334,13 @@ curl -X DELETE https://primera-api-q77n.onrender.com/api/users/<id> \
 
 ---
 
-## 8. GET /docs
+## 10. GET /docs
 
 Swagger UI interactiva. Permite probar cada endpoint desde el navegador.
 
 ---
 
-## 9. GET /openapi.json
+## 11. GET /openapi.json
 
 Especificación OpenAPI 3.0.3 completa (7 rutas, 8 esquemas), consumible por Postman, Insomnia o generadores de clientes.
 

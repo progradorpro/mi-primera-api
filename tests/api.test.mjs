@@ -184,6 +184,59 @@ describe("CRUD de usuarios", () => {
     assert.equal(r.status, 401);
   });
 
+  test("GET /api/users/:id devuelve el usuario sin password", async () => {
+    const r = await call(`/api/users/${ctx.userId}`, { token: ctx.token });
+    assert.equal(r.status, 200);
+    assert.equal(r.body._id, ctx.userId);
+    assert.equal(r.body.name, "Suite Actualizado");
+    assert.equal("password" in r.body, false, "no debe exponer el hash de la contraseña");
+  });
+
+  test("GET /api/users/:id sin token devuelve 401", async () => {
+    const r = await call(`/api/users/${ctx.userId}`);
+    assert.equal(r.status, 401);
+  });
+
+  test("GET /api/users/:id con id inválido devuelve 400", async () => {
+    const r = await call("/api/users/no-es-un-id", { token: ctx.token });
+    assert.equal(r.status, 400);
+    assert.match(r.body.message, /inválido/i);
+  });
+
+  test("GET /api/users/:id inexistente devuelve 404", async () => {
+    const r = await call("/api/users/000000000000000000000000", { token: ctx.token });
+    assert.equal(r.status, 404);
+  });
+
+  test("PATCH /api/users/:id actualiza solo el nombre", async () => {
+    const r = await call(`/api/users/${ctx.userId}`, { method: "PATCH", token: ctx.token, body: { name: "Parcial" } });
+    assert.equal(r.status, 200);
+    assert.equal(r.body.name, "Parcial");
+    assert.equal(r.body.email, email, "el email no debe cambiar");
+    assert.equal("password" in r.body, false);
+  });
+
+  test("PATCH /api/users/:id rechaza cambiar la contraseña con 400", async () => {
+    const r = await call(`/api/users/${ctx.userId}`, { method: "PATCH", token: ctx.token, body: { password: "OtraClave123" } });
+    assert.equal(r.status, 400);
+    assert.match(r.body.message, /contraseña/i);
+  });
+
+  test("PATCH /api/users/:id sin campos devuelve 400", async () => {
+    const r = await call(`/api/users/${ctx.userId}`, { method: "PATCH", token: ctx.token, body: {} });
+    assert.equal(r.status, 400);
+  });
+
+  test("PATCH /api/users/:id sin token devuelve 401", async () => {
+    const r = await call(`/api/users/${ctx.userId}`, { method: "PATCH", body: { name: "x" } });
+    assert.equal(r.status, 401);
+  });
+
+  test("PATCH /api/users/:id inexistente devuelve 404", async () => {
+    const r = await call("/api/users/000000000000000000000000", { method: "PATCH", token: ctx.token, body: { name: "x" } });
+    assert.equal(r.status, 404);
+  });
+
   test("DELETE /api/users/:id sin token devuelve 401", async () => {
     const r = await call(`/api/users/${ctx.userId}`, { method: "DELETE" });
     assert.equal(r.status, 401);
