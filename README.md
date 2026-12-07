@@ -399,7 +399,9 @@ La interfaz no depende de CDNs externos: el HTML, CSS y JavaScript se sirven des
 
 También hay una referencia en Markdown en `docs/endpoints.md` y una colección de Postman en `postman/primeraApi.postman_collection.json`.
 
-Para clientes HTTP integrados en el editor (VS Code REST Client o JetBrains) está `docs/primeraApi.http`, con las 21 peticiones y variables de archivo.
+Para clientes HTTP integrados en el editor (VS Code REST Client o JetBrains) está `docs/primeraApi.http`, con las 30 peticiones y variables de archivo.
+
+Para mantener el servicio despierto y monitoreado desde fuera, ver `docs/uptimerobot.md`.
 
 ---
 
