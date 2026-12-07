@@ -25,6 +25,9 @@ import conectarDB from "./config/db.js";
 // Esto hace el proyecto más ordenado y fácil de mantener.
 import userRoutes from "./routes/user.routes.js";
 
+// Importamos el módulo de documentación (Swagger UI + OpenAPI).
+import docsRouter from "./docs/swagger.js";
+
 // Cargamos las variables de entorno definidas en el archivo .env.
 // Después de esta línea, podemos usar process.env.PORT, process.env.MONGO_URI y otras variables.
 dotenv.config();
@@ -44,6 +47,9 @@ app.use(express.json());
 // Montamos las rutas de usuarios bajo el prefijo /api/users.
 // Todo lo que defina userRoutes se encontrará disponible comenzando con esa URL.
 app.use("/api/users", userRoutes);
+
+// Documentación interactiva: /docs y /openapi.json.
+app.use("/", docsRouter);
 
 // Definimos una ruta raíz GET para comprobar que la API funciona.
 // Cuando alguien accede a la URL principal del servidor, esta función responde con un mensaje JSON.

@@ -1,0 +1,300 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "primeraApi",
+    "version": "1.0.0",
+    "description": "API de usuarios con Node.js, Express, MongoDB Atlas, JWT y bcrypt.\n\nPermite registrar usuarios, iniciar sesión con JWT y administrar usuarios en rutas protegidas."
+  },
+  "servers": [
+    { "url": "https://primera-api-q77n.onrender.com", "description": "Producción (Render)" },
+    { "url": "http://localhost:3000", "description": "Desarrollo local" }
+  ],
+  "tags": [
+    { "name": "Salud", "description": "Monitoreo del proceso y de la conexión a la base de datos." },
+    { "name": "Autenticación", "description": "Registro y login de usuarios." },
+    { "name": "Usuarios", "description": "CRUD de usuarios. Requieren token JWT." }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Pegá el token devuelto por /api/users/login."
+      }
+    },
+    "schemas": {
+      "Usuario": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string", "example": "66f1a2b3c4d5e6f708192a3b" },
+          "name": { "type": "string", "example": "Usuario Demo" },
+          "email": { "type": "string", "format": "email", "example": "demo@example.com" },
+          "password": { "type": "string", "description": "Hash bcrypt de la contraseña.", "example": "$2b$10$..." },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RegistroRequest": {
+        "type": "object",
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": { "type": "string", "example": "Usuario Demo" },
+          "email": { "type": "string", "format": "email", "example": "demo@example.com" },
+          "password": { "type": "string", "format": "password", "example": "ClaveSegura123" }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "example": "demo@example.com" },
+          "password": { "type": "string", "format": "password", "example": "ClaveSegura123" }
+        }
+      },
+      "ActualizarRequest": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "example": "Usuario Actualizado" },
+          "email": { "type": "string", "format": "email", "example": "nuevo@example.com" }
+        }
+      },
+      "Mensaje": {
+        "type": "object",
+        "properties": { "message": { "type": "string" } }
+      },
+      "Error": {
+        "type": "object",
+        "properties": { "message": { "type": "string" } }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "message": { "type": "string", "example": "Login exitoso" },
+          "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }
+        }
+      },
+      "SaludResponse": {
+        "type": "object",
+        "properties": {
+          "estado": { "type": "string", "enum": ["ok", "degradado"] },
+          "baseDatos": { "type": "string", "nullable": true, "example": "primeraApi" },
+          "uptimeSegundos": { "type": "integer", "example": 45 }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": ["Salud"],
+        "summary": "Comprobar que la API responde",
+        "responses": {
+          "200": {
+            "description": "API operativa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "mensaje": { "type": "string", "example": "API funcionando correctamente" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Salud"],
+        "summary": "Estado del proceso y de la base de datos",
+        "responses": {
+          "200": {
+            "description": "API y MongoDB conectados",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SaludResponse" } } }
+          },
+          "503": {
+            "description": "API viva pero sin conexión a MongoDB",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SaludResponse" } } }
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "post": {
+        "tags": ["Autenticación"],
+        "summary": "Registrar un usuario",
+        "description": "La contraseña se guarda encriptada con bcrypt. El email debe ser único.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegistroRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Usuario creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "message": { "type": "string", "example": "Usuario registrado correctamente" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El correo ya está registrado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Error al guardar o datos faltantes",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "get": {
+        "tags": ["Usuarios"],
+        "summary": "Listar todos los usuarios",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Lista de usuarios",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Usuario" } }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin token, token inválido o expirado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Error al consultar la base",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/users/login": {
+      "post": {
+        "tags": ["Autenticación"],
+        "summary": "Iniciar sesión y obtener un JWT",
+        "description": "El token dura 1 hora.",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Login correcto",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginResponse" } } }
+          },
+          "401": {
+            "description": "Contraseña incorrecta",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Usuario no encontrado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "500": {
+            "description": "Error interno",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/api/users/{id}": {
+      "put": {
+        "tags": ["Usuarios"],
+        "summary": "Actualizar un usuario",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "66f1a2b3c4d5e6f708192a3b"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ActualizarRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Usuario actualizado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Usuario" } } }
+          },
+          "400": {
+            "description": "Id o datos inválidos",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "401": {
+            "description": "No autorizado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Usuario no encontrado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Usuarios"],
+        "summary": "Eliminar un usuario",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "66f1a2b3c4d5e6f708192a3b"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Usuario eliminado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "message": { "type": "string", "example": "Usuario eliminado correctamente" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Id inválido",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "401": {
+            "description": "No autorizado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          },
+          "404": {
+            "description": "Usuario no encontrado",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+          }
+        }
+      }
+    },
+    "/docs": {
+      "get": {
+        "tags": ["Salud"],
+        "summary": "Swagger UI",
+        "description": "Interfaz interactiva para explorar y probar la API.",
+        "responses": { "200": { "description": "Página HTML de Swagger UI" } }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "tags": ["Salud"],
+        "summary": "Especificación OpenAPI en JSON",
+        "responses": { "200": { "description": "Documento OpenAPI 3.0.3" } }
+      }
+    }
+  }
+}

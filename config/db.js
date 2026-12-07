@@ -73,6 +73,19 @@ const conectarDB = async () => {
 
                     // Si la conexión fue exitosa, mostramos un mensaje en la consola para confirmar que todo está bien.
                     console.log(`✅ MongoDB conectado correctamente (base: ${mongoose.connection.name}, uri: ${etiqueta})`);
+
+                    // Garantizamos los índices declarados en los modelos.
+                    // Sin esto, la restricción "unique" del email no se aplica si el índice
+                    // no existe en la base (por ejemplo, al crear un usuario desde Atlas).
+                    try {
+                        await mongoose.syncIndexes();
+                        console.log("✅ Índices de los modelos sincronizados");
+                    } catch (indexError) {
+                        // Si hay documentos duplicados previos, syncIndexes falla; lo advertimos
+                        // sin tumbar la API, porque la conexión ya está operativa.
+                        console.log(`⚠️  No se pudieron sincronizar los índices: ${indexError.message}`);
+                    }
+
                     return mongoose.connection;
                 } catch (error) {
                     // Si aún quedan intentos, esperamos un poco y volvemos a probar.
