@@ -40,6 +40,9 @@
 @password = ClaveSegura123
 @name = Usuario HTTP
 
+# Sufijo para generar valores únicos; cambialo si querés crear otros datos.
+@suffix = 1000
+
 
 ### ============================================================================
 ###  SALUD
@@ -120,7 +123,7 @@ POST {{baseUrl}}/api/users/login HTTP/1.1
 Content-Type: application/json
 
 {
-  "email": "noexiste.{{$randomInt 0 1000}}@example.com",
+  "email": "noexiste.{{suffix}}@example.com",
   "password": "{{password}}"
 }
 
@@ -175,7 +178,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Nombre Actualizado {{$randomInt 0 1000}}"
+  "name": "Nombre Actualizado {{suffix}}"
 }
 
 
@@ -186,7 +189,7 @@ Content-Type: application/json
 
 {
   "name": "Nombre Actualizado",
-  "email": "nuevo.{{$randomInt 0 1000}}@example.com"
+  "email": "nuevo.{{suffix}}@example.com"
 }
 
 
@@ -225,7 +228,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Nombre Parcial {{$randomInt 0 1000}}"
+  "name": "Nombre Parcial {{suffix}}"
 }
 
 
@@ -235,7 +238,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "email": "parcial.{{$randomInt 0 1000}}@example.com"
+  "email": "parcial.{{suffix}}@example.com"
 }
 
 

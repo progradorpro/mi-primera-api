@@ -96,10 +96,14 @@ Aquí está la lógica de negocio del proyecto.
 Cada función controla una acción específica:
 
 - getUsers: obtener todos los usuarios.
+- getUserById: obtener un usuario por su id.
 - createUser: registrar un usuario nuevo.
-- updateUser: actualizar un usuario.
+- updateUser: actualizar un usuario (PUT).
+- patchUser: actualizar parcialmente un usuario (PATCH, sin contraseña).
 - deleteUser: eliminar un usuario.
 - loginUser: iniciar sesión y generar un token JWT.
+
+> Ninguna respuesta devuelve el hash de la contraseña.
 
 ### 4.4 middlewares/auth.middlewares.js
 
@@ -128,7 +132,9 @@ Por ejemplo:
 - POST /api/users/ para registrar un usuario.
 - POST /api/users/login para iniciar sesión.
 - GET /api/users/ para consultar usuarios.
+- GET /api/users/:id para obtener un usuario por id.
 - PUT /api/users/:id para actualizar.
+- PATCH /api/users/:id para actualizar parcialmente.
 - DELETE /api/users/:id para eliminar.
 
 ---
@@ -326,7 +332,18 @@ Ejemplo:
 Authorization: Bearer <tu_token>
 ```
 
-### 10.5 PUT /api/users/:id
+### 10.5 GET /api/users/:id
+
+Obtiene un único usuario por su id. Requiere token.
+
+```http
+GET https://primera-api-q77n.onrender.com/api/users/<id>
+Authorization: Bearer <tu_token>
+```
+
+Respuestas: `200` usuario encontrado, `400` id con formato inválido, `401` sin token, `404` no existe.
+
+### 10.6 PUT /api/users/:id
 
 Actualiza los datos de un usuario existente.
 
@@ -339,11 +356,23 @@ Ejemplo de cuerpo:
 }
 ```
 
-### 10.6 DELETE /api/users/:id
+### 10.7 PATCH /api/users/:id
+
+Actualiza **parcialmente** un usuario: solo los campos enviados.
+
+```json
+{
+  "name": "Solo Nombre"
+}
+```
+
+Respuestas: `200` actualizado, `400` id inválido, sin campos o intento de cambiar `password`, `401` sin token, `404` no existe.
+
+### 10.8 DELETE /api/users/:id
 
 Elimina un usuario por su id.
 
-### 10.7 GET /health
+### 10.9 GET /health
 
 Ruta de salud usada por Render y por monitoreos externos. Responde 200 solo si el proceso está vivo y hay conexión con MongoDB.
 
@@ -355,7 +384,7 @@ Ruta de salud usada por Render y por monitoreos externos. Responde 200 solo si e
 }
 ```
 
-### 10.8 Documentación interactiva (Swagger UI)
+### 10.10 Documentación interactiva (Swagger UI)
 
 La API expone su propia documentación:
 

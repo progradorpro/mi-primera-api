@@ -106,6 +106,8 @@ const stamp = `${Date.now()}`;
 // Email único que usan en conjunto el registro (201) y su duplicado (400).
 const runEmail = `http.run.${stamp}@example.com`;
 vars.email = runEmail;
+// Valores únicos para emails/nombres generados con {{suffix}}.
+vars.suffix = `${stamp}`;
 
 // Registro previo con el email único de esta corrida: así el login de
 // preparación tiene un usuario válido y las peticiones protegidas un token real.
